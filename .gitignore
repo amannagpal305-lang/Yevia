@@ -1,37 +1,67 @@
 # Dependencies
 node_modules/
-.pnpm/
+.pnpm-store/
 .yarn/
+.npm/
 
-# Build outputs
+# Next.js & Build Outputs
 .next/
 out/
 build/
 dist/
+tsconfig.tsbuildinfo
 
-# Debug logs
+# Debug & Execution Logs
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
 
-# Environment & database secrets
+# Environment Variables & Database Secrets
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
 .env.*.local
+*.pem
+*.key
+*.crt
+
+# SQLite & Local Database Files
 *.db
 *.db-journal
+*.sqlite
+*.sqlite3
 
-# IDEs & System
+# Vercel & Deployment
 .vercel/
+
+# IDE & Editor Settings
+.vscode/*
+!.vscode/extensions.json
 .idea/
-.vscode/
-.DS_Store
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+*.bak
+
+# Operating System Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Temporary & Cache Files
+.cache/
+.eslintcache
+.stylelintcache
+*.tmp
+*.temp
