@@ -1,0 +1,259 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String               @id @default(uuid())
+  email           String               @unique
+  passwordHash    String
+  name            String
+  phone           String?
+  role            String               @default("CUSTOMER") // CUSTOMER, PREMIUM_CUSTOMER, SERVICE_PROVIDER, ADMIN
+  avatarUrl       String?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  profile         UserProfile?
+  addresses       Address[]
+  providerProfile ProviderProfile?
+  bookings        Booking[]            @relation("CustomerBookings")
+  providerBookings Booking[]           @relation("ProviderBookings")
+  payments        Payment[]
+  wallet          Wallet?
+  premiumSub      PremiumSubscription?
+  notifications   Notification[]
+  reviewsAuthored Review[]             @relation("AuthoredReviews")
+  emergencyReqs   EmergencyRequest[]
+
+  @@index([email])
+  @@index([role])
+}
+
+model UserProfile {
+  id                    String   @id @default(uuid())
+  userId                String   @unique
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio                   String?
+  autoPayEnabled        Boolean  @default(false)
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  preferredCurrency     String   @default("USD")
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model Address {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String   @default("Home")
+  street      String
+  city        String
+  state       String
+  zipCode     String
+  country     String   @default("US")
+  isDefault   Boolean  @default(false)
+  latitude    Float?
+  longitude   Float?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  bookings    Booking[]
+  emergencyReqs EmergencyRequest[]
+}
+
+model ServiceCategory {
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  description String
+  icon        String
+  type        String   // TRAVEL, HOME, FOOD, LIFESTYLE, EMERGENCY
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  services    Service[]
+}
+
+model Service {
+  id            String          @id @default(uuid())
+  categoryId    String
+  category      ServiceCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  slug          String          @unique
+  name          String
+  description   String
+  basePrice     Float
+  priceUnit     String          @default("per_service")
+  isPremiumOnly Boolean         @default(false)
+  estimatedTime String          @default("30-45 mins")
+  isActive      Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+
+  bookings      Booking[]
+
+  @@index([categoryId])
+  @@index([slug])
+}
+
+model ProviderProfile {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName     String
+  bio              String?
+  rating           Float    @default(5.0)
+  totalCompleted   Int      @default(0)
+  isVerified       Boolean  @default(false)
+  isAvailable      Boolean  @default(true)
+  currentLatitude  Float?
+  currentLongitude Float?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  reviews          Review[]
+}
+
+model Booking {
+  id               String   @id @default(uuid())
+  customerId       String
+  customer         User     @relation("CustomerBookings", fields: [customerId], references: [id])
+  providerId       String?
+  provider         User?    @relation("ProviderBookings", fields: [providerId], references: [id])
+  serviceId        String
+  service          Service  @relation(fields: [serviceId], references: [id])
+  addressId        String?
+  address          Address? @relation(fields: [addressId], references: [id])
+  status           String   @default("PENDING") // PENDING, CONFIRMED, IN_PROGRESS, COMPLETED, CANCELLED
+  scheduledAt      DateTime @default(now())
+  totalPrice       Float
+  discountAmount   Float    @default(0.0)
+  coinsEarned      Int      @default(0)
+  isPremiumBooking Boolean  @default(false)
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  payment          Payment?
+  review           Review?
+
+  @@index([customerId])
+  @@index([providerId])
+  @@index([status])
+}
+
+model Payment {
+  id                    String   @id @default(uuid())
+  bookingId             String?  @unique
+  booking               Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount                Float
+  currency              String   @default("USD")
+  status                String   @default("PENDING") // PENDING, COMPLETED, FAILED, REFUNDED
+  method                String   @default("WALLET")
+  providerTransactionId String?
+  createdAt             DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Wallet {
+  id           String              @id @default(uuid())
+  userId       String              @unique
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balance      Float               @default(0.0)
+  coinsBalance Int                 @default(0)
+  currency     String              @default("USD")
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+
+  transactions WalletTransaction[]
+  coinTxns     CoinTransaction[]
+}
+
+model WalletTransaction {
+  id          String   @id @default(uuid())
+  walletId    String
+  wallet      Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  amount      Float
+  type        String   // CREDIT, DEBIT
+  category    String   // TOPUP, BOOKING_PAYMENT, CASHBACK, REFUND, TRANSFER, COIN_REDEEM
+  description String
+  referenceId String?
+  createdAt   DateTime @default(now())
+
+  @@index([walletId])
+}
+
+model CoinTransaction {
+  id          String   @id @default(uuid())
+  walletId    String
+  wallet      Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  coins       Int
+  type        String   // EARNED, REDEEMED
+  description String
+  createdAt   DateTime @default(now())
+}
+
+model PremiumSubscription {
+  id                  String   @id @default(uuid())
+  userId              String   @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planType            String   @default("MONTHLY")
+  status              String   @default("ACTIVE") // ACTIVE, CANCELLED, EXPIRED
+  freeRidesRemaining  Int      @default(2)
+  autoPayElectricity  Boolean  @default(true)
+  startsAt            DateTime @default(now())
+  expiresAt           DateTime
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  type      String   @default("INFO")
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Review {
+  id         String          @id @default(uuid())
+  bookingId  String          @unique
+  booking    Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User            @relation("AuthoredReviews", fields: [authorId], references: [id])
+  providerId String
+  provider   ProviderProfile @relation(fields: [providerId], references: [id])
+  rating     Float
+  comment    String?
+  createdAt  DateTime        @default(now())
+}
+
+model EmergencyRequest {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addressId String?
+  address   Address? @relation(fields: [addressId], references: [id])
+  latitude  Float?
+  longitude Float?
+  type      String   @default("SOS") // SOS, ACCIDENT, TOWING, MEDICAL
+  status    String   @default("TRIGGERED") // TRIGGERED, DISPATCHED, RESOLVED, CANCELLED
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}

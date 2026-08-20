@@ -1,0 +1,24 @@
+{
+  "name": "YEVIA - Everyday Multi-Service Super-App",
+  "short_name": "YEVIA",
+  "description": "Book rides, home maintenance, food delivery, electronics, and emergency services in one liquid glass super-app.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/yevia-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/yevia-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
